@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>NEMO Trip</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#fafafa;--white:#fff;--border:#efefef;
+  --text:#0a0a0a;--sub:#8e8e8e;--muted:#c4c4c4;
+  --grad:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
+  --green:#22c55e;--red:#ef4444;
+  --font:'DM Sans',sans-serif;--brand:'Pacifico',cursive;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);max-width:480px;margin:0 auto;min-height:100vh;overflow-x:hidden;}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:10px 16px;gap:10px;}
+.brand{font-family:var(--brand);font-size:25px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;flex:1;}
+.nav-btn{width:34px;height:34px;border:none;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:8px;font-size:19px;transition:background .15s;}
+.nav-btn:hover{background:var(--border);}
+
+/* ── STATUS ── */
+.status-bar{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 16px;background:#fafafa;border-bottom:1px solid var(--border);font-size:11px;color:var(--sub);}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);}
+.status-dot.ok{background:var(--green);}
+.status-dot.saving{background:#f59e0b;animation:blink .8s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* ── STORIES ── */
+.stories{display:flex;gap:12px;overflow-x:auto;padding:14px 16px 12px;scrollbar-width:none;background:white;border-bottom:1px solid var(--border);}
+.stories::-webkit-scrollbar{display:none;}
+.si{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;flex-shrink:0;}
+.sr{width:64px;height:64px;border-radius:50%;padding:2.5px;background:var(--grad);transition:transform .2s;}
+.sr:hover{transform:scale(1.05);}
+.sr.on{background:linear-gradient(white,white) padding-box,var(--grad) border-box;border:3px solid transparent;padding:0;}
+.si-inner{width:100%;height:100%;border-radius:50%;background:#f5f5f5;border:2.5px solid white;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;}
+.sr.on .si-inner{border:none;}
+.si-inner img{width:100%;height:100%;object-fit:cover;}
+.sname{font-size:10.5px;color:var(--text);text-align:center;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sname.on{font-weight:600;}
+.si-add .sr{background:none;border:1.5px dashed #c9c9c9;padding:0;}
+.si-add .si-inner{border:none;background:#fafafa;font-size:28px;color:#8e8e8e;}
+
+/* ── DAY PILLS ── */
+.day-pills{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;scrollbar-width:none;background:white;}
+.day-pills::-webkit-scrollbar{display:none;}
+.dp{flex-shrink:0;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:white;font-size:12px;color:var(--sub);cursor:pointer;font-family:var(--font);font-weight:500;transition:all .15s;white-space:nowrap;}
+.dp.on{background:var(--text);color:white;border-color:var(--text);}
+.dp:hover:not(.on){border-color:#aaa;color:var(--text);}
+.dp-sch{flex-shrink:0;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;font-size:11px;color:var(--sub);cursor:pointer;font-family:var(--font);display:flex;align-items:center;gap:4px;transition:all .15s;white-space:nowrap;}
+.dp-sch:hover{border-color:#dc2743;color:#dc2743;}
+.dp-add{flex-shrink:0;padding:5px 12px;border-radius:20px;border:1px dashed #ddd;background:transparent;font-size:13px;color:var(--sub);cursor:pointer;font-family:var(--font);}
+
+/* ── FEED ── */
+.feed{padding:8px 0 100px;}
+.day-hdr{display:flex;align-items:center;padding:14px 16px 8px;gap:10px;}
+.day-hdr-label{font-size:13px;font-weight:600;}
+.day-hdr-count{font-size:12px;color:var(--sub);}
+.day-hdr-line{flex:1;height:1px;background:var(--border);}
+.day-hdr-sch{font-size:11px;color:#dc2743;font-weight:600;cursor:pointer;white-space:nowrap;background:none;border:none;font-family:var(--font);padding:0;}
+
+/* ── POST ── */
+.post{background:white;margin-bottom:1px;border-top:1px solid var(--border);animation:up .3s ease both;}
+@keyframes up{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.post-hdr{display:flex;align-items:center;padding:10px 12px;gap:10px;}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#f093fb,#f5576c);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;overflow:hidden;cursor:pointer;}
+.avatar img{width:100%;height:100%;object-fit:cover;}
+.post-meta{flex:1;}
+.post-name{font-size:13px;font-weight:600;line-height:1.3;cursor:pointer;}
+.post-name.done{color:var(--sub);}
+.post-loc{font-size:11px;color:var(--sub);}
+.post-time-badge{display:inline-block;font-size:10px;background:#fff0f0;color:#dc2743;border-radius:6px;padding:1px 7px;font-weight:600;margin-top:2px;}
+.chk{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--border);background:white;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;flex-shrink:0;transition:all .2s;}
+.chk.on{border-color:#ff6b9d;background:#fff0f5;}
+.post-img{width:100%;aspect-ratio:1/1;background:linear-gradient(135deg,#ffecd2,#fcb69f);display:flex;align-items:center;justify-content:center;font-size:64px;cursor:pointer;position:relative;overflow:hidden;}
+.post-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.img-empty{opacity:.5;}
+.img-tap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;background:rgba(0,0,0,.08);}
+.post-img:hover .img-tap{opacity:1;}
+.img-tap span{background:rgba(255,255,255,.9);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;}
+.post-actions{display:flex;align-items:center;gap:14px;padding:10px 14px 6px;}
+.act{background:none;border:none;cursor:pointer;font-size:22px;padding:2px;}
+.caption{padding:2px 14px 4px;}
+.cap-name{font-size:13px;font-weight:600;}
+.cap-text{font-size:13px;color:var(--text);line-height:1.5;display:inline;}
+.addr-row{display:flex;align-items:center;gap:6px;padding:4px 14px 12px;}
+.addr-icon{font-size:12px;}
+.addr-text{font-size:12px;color:var(--sub);flex:1;}
+.copy-chip{background:#f5f5f5;border:none;border-radius:12px;padding:3px 10px;font-size:11px;color:var(--sub);cursor:pointer;font-family:var(--font);font-weight:500;}
+.copy-chip:hover{background:#ebebeb;}
+.empty{text-align:center;padding:56px 24px;}
+.empty-ico{font-size:48px;margin-bottom:16px;}
+.empty-title{font-family:var(--brand);font-size:22px;color:#ccc;margin-bottom:8px;}
+.empty-sub{font-size:13px;color:var(--sub);line-height:1.7;}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:72px;right:20px;z-index:200;width:52px;height:52px;border-radius:14px;background:var(--grad);border:none;color:white;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(220,39,67,.35);cursor:pointer;transition:transform .2s;}
+.fab:hover{transform:scale(1.07);}
+
+/* ── BOTTOM NAV ── */
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;padding:8px 0 16px;z-index:100;}
+.bb{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;color:var(--sub);font-size:22px;padding:4px 12px;}
+.bb.on{color:var(--text);}
+.bb-label{font-size:9px;font-family:var(--font);font-weight:500;}
+
+/* ══════════════════════════════
+   TIME SCHEDULE PAGE
+══════════════════════════════ */
+.sch-page{
+  position:fixed;inset:0;z-index:150;
+  background:var(--bg);
+  display:none;flex-direction:column;
+  max-width:480px;margin:0 auto;
+  animation:slideIn .3s cubic-bezier(.22,1,.36,1);
+}
+.sch-page.show{display:flex;}
+@keyframes slideIn{from{transform:translateX(100%);}to{transform:translateX(0);}}
+
+.sch-nav{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;background:white;
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:10;
+}
+.sch-back{background:none;border:none;font-size:22px;cursor:pointer;padding:2px 6px;border-radius:8px;color:var(--text);}
+.sch-back:hover{background:var(--border);}
+.sch-nav-title{flex:1;font-size:16px;font-weight:600;}
+.sch-nav-sub{font-size:11px;color:var(--sub);}
+
+/* Timeline */
+.sch-body{flex:1;overflow-y:auto;padding:16px 0 120px;}
+.timeline{position:relative;padding:0 16px;}
+
+/* 時間軸 */
+.time-axis{position:relative;}
+.time-row{display:flex;align-items:flex-start;gap:0;min-height:48px;position:relative;}
+.time-label{width:44px;flex-shrink:0;font-size:11px;color:var(--muted);font-weight:500;padding-top:1px;text-align:right;padding-right:8px;}
+.time-line-wrap{display:flex;flex-direction:column;align-items:center;flex-shrink:0;width:20px;}
+.time-dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0;margin-top:3px;}
+.time-line{width:2px;background:var(--border);flex:1;min-height:40px;}
+.time-content{flex:1;padding-bottom:4px;}
+
+/* スポットブロック */
+.sch-spot-block{
+  background:white;border-radius:12px;
+  border:1px solid var(--border);
+  margin-left:8px;margin-bottom:4px;
+  padding:10px 12px;
+  box-shadow:0 1px 8px rgba(0,0,0,.05);
+  cursor:pointer;transition:all .18s;
+  position:relative;overflow:hidden;
+}
+.sch-spot-block::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--grad);border-radius:3px 0 0 3px;
+}
+.sch-spot-block:hover{box-shadow:0 4px 16px rgba(0,0,0,.10);transform:translateX(2px);}
+.sch-spot-block.no-time{border-style:dashed;opacity:.7;}
+.ssb-time{font-size:11px;font-weight:700;color:#dc2743;margin-bottom:3px;display:flex;align-items:center;gap:4px;}
+.ssb-name{font-size:13px;font-weight:600;color:var(--text);}
+.ssb-memo{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.4;}
+.ssb-dur{font-size:10px;color:var(--muted);margin-top:2px;}
+
+/* 時間なしゾーン */
+.no-time-zone{padding:12px 16px 0;}
+.no-time-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;}
+
+/* sch empty */
+.sch-empty{text-align:center;padding:48px 20px;color:var(--muted);}
+.sch-empty-ico{font-size:40px;margin-bottom:12px;opacity:.4;}
+.sch-empty-t{font-size:15px;font-weight:500;margin-bottom:6px;}
+.sch-empty-s{font-size:12px;line-height:1.7;}
+
+/* Day nav in sch */
+.sch-day-nav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:white;border-bottom:1px solid var(--border);scrollbar-width:none;}
+.sch-day-nav::-webkit-scrollbar{display:none;}
+.sdn-tab{flex-shrink:0;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:white;font-size:12px;color:var(--sub);cursor:pointer;font-family:var(--font);font-weight:500;transition:all .15s;white-space:nowrap;}
+.sdn-tab.on{background:var(--text);color:white;border-color:var(--text);}
+
+/* ── OVERLAY / SHEET ── */
+.ov{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;}
+.ov.show{display:flex;animation:ovin .18s ease;}
+@keyframes ovin{from{opacity:0;}to{opacity:1;}}
+.sheet{width:100%;max-width:480px;max-height:90vh;background:white;border-radius:22px 22px 0 0;padding:0 18px 44px;overflow-y:auto;animation:shin .28s cubic-bezier(.22,1,.36,1);}
+@keyframes shin{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.pull{width:38px;height:4px;background:#e0e0e0;border-radius:2px;margin:12px auto 16px;}
+.sh-title{font-size:16px;font-weight:600;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.fg{margin-bottom:13px;}
+.fl{display:block;font-size:11px;font-weight:600;color:var(--sub);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;}
+.fi,.ft,.fs{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:#fafafa;color:var(--text);font-family:var(--font);font-size:14px;outline:none;transition:border-color .15s,background .15s;-webkit-appearance:none;}
+.fi:focus,.ft:focus,.fs:focus{border-color:#dc2743;background:white;}
+.ft{resize:none;height:72px;}
+.time-row-inputs{display:flex;gap:8px;align-items:center;}
+.time-row-inputs .fi{text-align:center;}
+.time-sep{font-size:16px;color:var(--muted);flex-shrink:0;}
+.photo-row{display:flex;align-items:center;gap:12px;}
+.photo-box{width:60px;height:60px;border-radius:10px;border:1.5px dashed #ddd;background:#fafafa;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:22px;flex-shrink:0;position:relative;overflow:hidden;transition:border-color .15s;}
+.photo-box:hover{border-color:#dc2743;}
+.photo-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.photo-box input{display:none;}
+.photo-hint{font-size:11px;color:var(--sub);line-height:1.7;}
+.eg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.eo{width:42px;height:42px;border-radius:10px;border:1.5px solid var(--border);background:#fafafa;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .13s;}
+.eo.on{border-color:#dc2743;background:#fff0f5;}
+.btn-g{width:100%;padding:13px;border-radius:10px;background:var(--grad);border:none;color:white;font-size:14px;font-weight:600;font-family:var(--font);cursor:pointer;margin-top:6px;transition:opacity .15s;}
+.btn-g:hover{opacity:.9;}
+.btn-d{width:100%;padding:11px;border-radius:10px;background:none;border:1px solid #ffcdd2;color:var(--red);font-size:13px;font-family:var(--font);cursor:pointer;margin-top:8px;}
+.btn-c{width:100%;padding:11px;border-radius:10px;background:#f5f5f5;border:none;color:var(--sub);font-size:13px;font-family:var(--font);cursor:pointer;margin-top:8px;}
+
+/* SHARE */
+.share-code-box{background:#fafafa;border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;margin-bottom:14px;}
+.share-code{font-family:var(--brand);font-size:32px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:4px;margin-bottom:8px;}
+.share-note{font-size:12px;color:var(--sub);line-height:1.6;}
+.btn-copy-code{width:100%;padding:11px;border-radius:10px;background:var(--text);border:none;color:white;font-size:13px;font-family:var(--font);cursor:pointer;margin-top:4px;}
+.btn-copy-code:hover{opacity:.8;}
+.code-input-row{display:flex;gap:8px;}
+.code-input-row .fi{flex:1;text-align:center;font-size:18px;letter-spacing:3px;font-weight:600;}
+.btn-join{padding:11px 18px;border-radius:10px;background:var(--grad);border:none;color:white;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--font);}
+
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.82);color:white;padding:9px 18px;border-radius:20px;font-size:12px;z-index:999;opacity:0;transition:opacity .22s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="brand">NEMO Trip ✈️</div>
+  <button class="nav-btn" title="共有" onclick="openShare()">🔗</button>
+  <button class="nav-btn" title="旅を追加" onclick="openNewTrip()">＋</button>
+  <button class="nav-btn" title="旅一覧" onclick="openPicker()">📋</button>
+</div>
+<div class="status-bar">
+  <div class="status-dot" id="statusDot"></div>
+  <span id="statusText">読み込み中...</span>
+</div>
+<div class="stories" id="stories"></div>
+<div class="day-pills" id="dayPills"></div>
+<div class="feed" id="feed"></div>
+
+<button class="fab" onclick="openAddSpot()">＋</button>
+
+<div class="bnav">
+  <button class="bb on"><span>🏠</span><span class="bb-label">ホーム</span></button>
+  <button class="bb" onclick="openAddSpot()"><span>📍</span><span class="bb-label">追加</span></button>
+  <button class="bb" onclick="openShare()"><span>🔗</span><span class="bb-label">共有</span></button>
+</div>
+
+<!-- ══ TIME SCHEDULE PAGE ══ -->
+<div class="sch-page" id="schPage">
+  <div class="sch-nav">
+    <button class="sch-back" onclick="closeSchedule()">←</button>
+    <div>
+      <div class="sch-nav-title" id="schNavTitle">Time Schedule</div>
+      <div class="sch-nav-sub" id="schNavSub"></div>
+    </div>
+  </div>
+  <div class="sch-day-nav" id="schDayNav"></div>
+  <div class="sch-body">
+    <div class="timeline" id="timeline"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- SPOT SHEET -->
+<div class="ov" id="spotOv" onclick="bgClose(event,'spotOv')">
+  <div class="sheet">
+    <div class="pull"></div>
+    <div class="sh-title" id="spotTitle">スポットを追加</div>
+    <div class="fg"><label class="fl">場所名 *</label><input class="fi" id="sName" placeholder="例：清水寺"></div>
+    <div class="fg"><label class="fl">住所</label><input class="fi" id="sAddr" placeholder="例：京都府京都市東山区清水1丁目"></div>
+    <div class="fg"><label class="fl">メモ</label><textarea class="ft" id="sMemo" placeholder="行きたい理由・営業時間・予算など..."></textarea></div>
+    <div class="fg"><label class="fl">日にち</label><select class="fs" id="sDay"></select></div>
+    <div class="fg">
+      <label class="fl">時間 (任意)</label>
+      <div class="time-row-inputs">
+        <input class="fi" id="sTimeFrom" type="time" placeholder="開始">
+        <span class="time-sep">→</span>
+        <input class="fi" id="sTimeTo" type="time" placeholder="終了">
+      </div>
+    </div>
+    <div class="fg">
+      <label class="fl">写真</label>
+      <div class="photo-row">
+        <div class="photo-box" id="sPhotoBox" onclick="document.getElementById('sFile').click()">
+          <span id="sPhotoIcon">📷</span>
+          <img id="sPhotoImg" src="" style="display:none">
+          <input type="file" id="sFile" accept="image/*">
+        </div>
+        <div class="photo-hint">タップして写真を追加<br>カードに小さく表示されます</div>
+      </div>
+    </div>
+    <button class="btn-g" onclick="saveSpot()">保存する</button>
+    <button class="btn-d" id="sDelBtn" onclick="deleteSpot()" style="display:none">削除する</button>
+    <button class="btn-c" onclick="closeOv('spotOv')">キャンセル</button>
+  </div>
+</div>
+
+<!-- TRIP SHEET -->
+<div class="ov" id="tripOv" onclick="bgClose(event,'tripOv')">
+  <div class="sheet">
+    <div class="pull"></div>
+    <div class="sh-title">新しい旅を追加</div>
+    <div class="fg"><label class="fl">旅の名前 *</label><input class="fi" id="tName" placeholder="例：京都 春旅 🌸"></div>
+    <div class="fg"><label class="fl">アイコン</label><div class="eg" id="emojiGrid"></div></div>
+    <div class="fg">
+      <label class="fl">日数</label>
+      <select class="fs" id="tDays">
+        <option value="1">1日間</option><option value="2">2日間</option>
+        <option value="3" selected>3日間</option><option value="4">4日間</option>
+        <option value="5">5日間</option><option value="7">7日間</option>
+        <option value="10">10日間</option><option value="14">14日間</option>
+      </select>
+    </div>
+    <button class="btn-g" onclick="saveNewTrip()">追加する ✈️</button>
+    <button class="btn-c" onclick="closeOv('tripOv')">キャンセル</button>
+  </div>
+</div>
+
+<!-- PICKER -->
+<div class="ov" id="pickerOv" onclick="bgClose(event,'pickerOv')">
+  <div class="sheet">
+    <div class="pull"></div>
+    <div class="sh-title">旅を切り替え</div>
+    <div id="pickerList"></div>
+    <button class="btn-c" onclick="closeOv('pickerOv')">とじる</button>
+  </div>
+</div>
+
+<!-- SHARE SHEET -->
+<div class="ov" id="shareOv" onclick="bgClose(event,'shareOv')">
+  <div class="sheet">
+    <div class="pull"></div>
+    <div class="sh-title">🔗 プランを共有する</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;">友達に共有</div>
+    <div class="share-code-box">
+      <div id="shareCodeDisplay" style="font-size:12px;color:var(--muted)">旅を選択してください</div>
+    </div>
+    <div class="fg">
+      <label class="fl">共有する旅を選択</label>
+      <select class="fs" id="shareSelectTrip" onchange="generateShareCode()"></select>
+    </div>
+    <button class="btn-copy-code" onclick="copyShareCode()" id="copyCodeBtn" style="display:none">コードをコピーして友達に送る 📋</button>
+    <div style="height:1px;background:var(--border);margin:20px 0;"></div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;">友達のプランを読み込む</div>
+    <div class="fg">
+      <label class="fl">共有コードを入力</label>
+      <div class="code-input-row">
+        <input class="fi" id="joinCode" placeholder="例：ABC123" maxlength="8" style="text-transform:uppercase;text-align:center;font-size:18px;letter-spacing:3px;font-weight:600;">
+        <button class="btn-join" onclick="joinPlan()">読み込む</button>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--sub);line-height:1.6;margin-top:4px;">※ 友達からもらったコードを入力すると<br>そのプランがあなたのアプリに追加されます</div>
+    <button class="btn-c" onclick="closeOv('shareOv')" style="margin-top:16px;">とじる</button>
+  </div>
+</div>
+
+<script>
+var EMOJIS = ['🗾','🏯','⛩️','🌸','🌊','🏖️','🏔️','🎡','🍜','🌿','🎭','🗼','🌅','🎪','🛕'];
+var CARD_E = ['🏯','⛩️','🌸','🗼','🏖️','🌊','🎡','🍜','🛕','🌿','🏔️','🎭','🍣','🌅','🎪'];
+var MY_KEY = 'nemo_my';
+var SHARE_PREFIX = 'share_';
+
+var S = {trips:[], cur:null, day:'all'};
+var editId = null, sPhoto = null, selEmoji = EMOJIS[0];
+var currentShareCode = null;
+var schDay = 1;
+
+// ── STORAGE ──
+function setStatus(state, msg) {
+  var dot = document.getElementById('statusDot');
+  var txt = document.getElementById('statusText');
+  dot.className = 'status-dot' + (state === 'ok' ? ' ok' : state === 'saving' ? ' saving' : '');
+  txt.textContent = msg;
+}
+async function loadData() {
+  setStatus('', '読み込み中...');
+  try {
+    var r = await window.storage.get(MY_KEY);
+    if (r && r.value) { S = JSON.parse(r.value); setStatus('ok', '保存済み'); }
+    else setStatus('ok', 'データなし — 旅を追加してね');
+  } catch(e) { setStatus('', 'ストレージ接続エラー'); }
+}
+async function persist() {
+  setStatus('saving', '保存中...');
+  try {
+    await window.storage.set(MY_KEY, JSON.stringify(S));
+    setStatus('ok', '保存しました ✓');
+    setTimeout(function() { setStatus('ok', '保存済み'); }, 1500);
+  } catch(e) { setStatus('', '保存に失敗しました'); toast('保存に失敗しました'); }
+}
+async function saveShared(code, data) {
+  try { await window.storage.set(SHARE_PREFIX + code, JSON.stringify(data), true); return true; }
+  catch(e) { return false; }
+}
+async function loadShared(code) {
+  try {
+    var r = await window.storage.get(SHARE_PREFIX + code, true);
+    if (r && r.value) return JSON.parse(r.value);
+  } catch(e) {}
+  return null;
+}
+
+// ── SHARE ──
+function makeCode() {
+  var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '';
+  for (var i = 0; i < 6; i++) s += c[Math.floor(Math.random() * c.length)];
+  return s;
+}
+function generateShareCode() {
+  var tid = document.getElementById('shareSelectTrip').value;
+  var trip = S.trips.find(function(t){return t.id===tid;});
+  if (!trip) return;
+  currentShareCode = makeCode();
+  document.getElementById('shareCodeDisplay').innerHTML =
+    '<div class="share-code">' + currentShareCode + '</div>' +
+    '<div class="share-note">このコードを友達に送ってね<br>「' + esc(trip.name) + '」が共有されます</div>';
+  document.getElementById('copyCodeBtn').style.display = '';
+}
+async function copyShareCode() {
+  if (!currentShareCode) return;
+  var trip = S.trips.find(function(t){return t.id===document.getElementById('shareSelectTrip').value;});
+  if (!trip) return;
+  var sd = JSON.parse(JSON.stringify(trip));
+  if (sd.spots) sd.spots = sd.spots.map(function(s){return{id:s.id,name:s.name,address:s.address,memo:s.memo,day:s.day,timeFrom:s.timeFrom||'',timeTo:s.timeTo||'',checked:false,photo:null};});
+  var ok = await saveShared(currentShareCode, sd);
+  if (ok) {
+    navigator.clipboard.writeText('NEMO Trip 共有コード: ' + currentShareCode).then(function(){toast('コード「'+currentShareCode+'」をコピーしました！');}).catch(function(){toast('コード: '+currentShareCode);});
+  } else toast('共有に失敗しました');
+}
+async function joinPlan() {
+  var code = document.getElementById('joinCode').value.trim().toUpperCase();
+  if (code.length < 4) { toast('コードを入力してね'); return; }
+  toast('読み込み中...');
+  var data = await loadShared(code);
+  if (!data) { toast('コード「'+code+'」が見つかりませんでした'); return; }
+  var exists = S.trips.some(function(t){return t.name===data.name;});
+  var nt = {id:Date.now().toString(),name:exists?data.name+' (共有)':data.name,days:data.days,emoji:data.emoji||'🌸',
+    spots:(data.spots||[]).map(function(s){return{id:Date.now().toString()+Math.random(),name:s.name,address:s.address,memo:s.memo,day:s.day,timeFrom:s.timeFrom||'',timeTo:s.timeTo||'',checked:false,photo:null};})};
+  S.trips.push(nt); S.cur = nt.id; S.day = 'all';
+  await persist(); render(); closeOv('shareOv');
+  toast('「'+nt.name+'」を追加しました ✈️');
+}
+
+// ── RENDER ──
+function render() { renderStories(); renderDayPills(); renderFeed(); }
+function curTrip() { return S.trips.find(function(t){return t.id===S.cur;})||null; }
+
+function renderStories() {
+  var el = document.getElementById('stories');
+  var html = S.trips.map(function(t) {
+    var on = t.id === S.cur;
+    return '<div class="si" onclick="selTrip(\''+t.id+'\')">' +
+      '<div class="sr'+(on?' on':'')+'"><div class="si-inner">'+(t.emoji||'✈️')+'</div></div>' +
+      '<div class="sname'+(on?' on':'')+'">'+esc(t.name)+'</div></div>';
+  }).join('');
+  html += '<div class="si si-add" onclick="openNewTrip()"><div class="sr"><div class="si-inner">＋</div></div><div class="sname">追加</div></div>';
+  el.innerHTML = html;
+}
+
+function renderDayPills() {
+  var el = document.getElementById('dayPills');
+  var t = curTrip();
+  if (!t) { el.innerHTML = ''; return; }
+  var html = '<button class="dp'+(S.day==='all'?' on':'')+'" onclick="selDay(\'all\')">All</button>';
+  for (var d = 1; d <= t.days; d++) {
+    var cnt = (t.spots||[]).filter(function(s){return s.day===d;}).length;
+    html += '<button class="dp'+(S.day===d?' on':'')+'" onclick="selDay('+d+')">Day '+d+(cnt?' · '+cnt:'')+'</button>';
+  }
+  html += '<button class="dp-sch" onclick="openSchedule(\''+S.cur+'\','+(S.day==='all'?1:S.day)+')">🕐 スケジュール</button>';
+  html += '<button class="dp-add" onclick="addDay()">＋</button>';
+  el.innerHTML = html;
+}
+
+function renderFeed() {
+  var el = document.getElementById('feed');
+  var t = curTrip();
+  if (!t) {
+    el.innerHTML = '<div style="padding:70px 24px;text-align:center">' +
+      '<div style="font-size:48px;margin-bottom:16px">✈️</div>' +
+      '<div style="font-family:\'Pacifico\',cursive;font-size:22px;background:linear-gradient(45deg,#f09433,#dc2743,#bc1888);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px">Let\'s go somewhere!</div>' +
+      '<div style="font-size:13px;color:#8e8e8e;line-height:1.7">＋ から旅を追加してね</div></div>';
+    return;
+  }
+  var spots = t.spots || [];
+  if (S.day === 'all') {
+    if (!spots.length) { el.innerHTML = emptyHTML(); return; }
+    var html = '';
+    for (var d = 1; d <= t.days; d++) {
+      var ds = spots.filter(function(s){return s.day===d;});
+      if (!ds.length) continue;
+      var done = ds.filter(function(s){return s.checked;}).length;
+      var dd = d;
+      html += '<div class="day-hdr">' +
+        '<div class="day-hdr-label">Day '+d+'</div>' +
+        '<div class="day-hdr-count">'+done+'/'+ds.length+' チェック済み</div>' +
+        '<div class="day-hdr-line"></div>' +
+        '<button class="day-hdr-sch" onclick="openSchedule(\''+t.id+'\','+dd+')">🕐</button>' +
+      '</div>';
+      html += ds.map(function(s,i){return postHTML(s,i);}).join('');
+    }
+    el.innerHTML = html || emptyHTML();
+  } else {
+    var ds2 = spots.filter(function(s){return s.day===S.day;});
+    if (!ds2.length) { el.innerHTML = emptyHTML(); return; }
+    var done2 = ds2.filter(function(s){return s.checked;}).length;
+    var dayN = S.day;
+    el.innerHTML = '<div class="day-hdr">' +
+      '<div class="day-hdr-label">Day '+S.day+'</div>' +
+      '<div class="day-hdr-count">'+done2+'/'+ds2.length+' チェック済み</div>' +
+      '<div class="day-hdr-line"></div>' +
+      '<button class="day-hdr-sch" onclick="openSchedule(\''+t.id+'\','+dayN+')">🕐</button>' +
+    '</div>' + ds2.map(function(s,i){return postHTML(s,i);}).join('');
+  }
+}
+
+function emptyHTML() {
+  return '<div class="empty"><div class="empty-ico">📍</div><div class="empty-title">Add your spots!</div><div class="empty-sub">＋ボタンから行きたい場所を<br>追加してね</div></div>';
+}
+
+function postHTML(s, i) {
+  var emoji = CARD_E[i % CARD_E.length];
+  var safeAddr = (s.address||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  var locShort = s.address ? (s.address.split('都')[0]||s.address.substring(0,10)) : '';
+  var timeBadge = (s.timeFrom) ? '<div class="post-time-badge">'+s.timeFrom+(s.timeTo?' → '+s.timeTo:'')+'</div>' : '';
+  var imgH = s.photo
+    ? '<div class="post-img" onclick="openEdit(\''+s.id+'\')"><img src="'+s.photo+'" alt=""><div class="img-tap"><span>✏️ 編集</span></div></div>'
+    : '<div class="post-img" onclick="openEdit(\''+s.id+'\')"><span class="img-empty">'+emoji+'</span><div class="img-tap"><span>✏️ 編集・写真追加</span></div></div>';
+  var addrH = s.address
+    ? '<div class="addr-row"><span class="addr-icon">📍</span><span class="addr-text">'+esc(s.address)+'</span><button class="copy-chip" onclick="doCopy(\''+safeAddr+'\')">コピー</button></div>'
+    : '';
+  var capH = s.memo
+    ? '<div class="caption"><span class="cap-name">'+esc(s.name)+'</span> <span class="cap-text">'+esc(s.memo)+'</span></div>'
+    : '';
+  return '<div class="post" style="animation-delay:'+(i*0.04)+'s">' +
+    '<div class="post-hdr">' +
+      '<div class="avatar" onclick="openEdit(\''+s.id+'\')">'+(s.photo?'<img src="'+s.photo+'" alt="">':emoji)+'</div>' +
+      '<div class="post-meta">' +
+        '<div class="post-name'+(s.checked?' done':'')+'" onclick="openEdit(\''+s.id+'\')">'+esc(s.name)+'</div>' +
+        (locShort?'<div class="post-loc">'+esc(locShort)+'</div>':'') +
+        timeBadge +
+      '</div>' +
+      '<div class="chk'+(s.checked?' on':'')+'" onclick="toggleCheck(\''+s.id+'\')">'+(s.checked?'✅':'⬜')+'</div>' +
+    '</div>' +
+    imgH +
+    '<div class="post-actions"><button class="act" onclick="toggleCheck(\''+s.id+'\')">'+(s.checked?'💚':'🤍')+'</button><button class="act" onclick="openEdit(\''+s.id+'\')">✏️</button></div>' +
+    capH + addrH + '</div>';
+}
+
+// ══════════════════════════════
+// TIME SCHEDULE
+// ══════════════════════════════
+function openSchedule(tripId, day) {
+  var trip = S.trips.find(function(t){return t.id===tripId;});
+  if (!trip) return;
+  schDay = day;
+  document.getElementById('schNavTitle').textContent = 'Time Schedule';
+  renderSchDayNav(trip);
+  renderTimeline(trip, schDay);
+  document.getElementById('schPage').classList.add('show');
+}
+
+function closeSchedule() {
+  document.getElementById('schPage').classList.remove('show');
+}
+
+function renderSchDayNav(trip) {
+  var el = document.getElementById('schDayNav');
+  var html = '';
+  for (var d = 1; d <= trip.days; d++) {
+    var dd = d;
+    html += '<button class="sdn-tab'+(schDay===dd?' on':'')+'" onclick="switchSchDay('+dd+')">Day '+d+'</button>';
+  }
+  el.innerHTML = html;
+  document.getElementById('schNavSub').textContent = trip.name + ' — Day ' + schDay;
+}
+
+function switchSchDay(d) {
+  schDay = d;
+  var trip = curTrip();
+  if (!trip) return;
+  document.getElementById('schNavSub').textContent = trip.name + ' — Day ' + schDay;
+  renderSchDayNav(trip);
+  renderTimeline(trip, schDay);
+}
+
+function timeToMin(t) {
+  if (!t) return -1;
+  var parts = t.split(':');
+  return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+}
+
+function renderTimeline(trip, day) {
+  var el = document.getElementById('timeline');
+  var spots = (trip.spots || []).filter(function(s){return s.day===day;});
+
+  if (!spots.length) {
+    el.innerHTML = '<div class="sch-empty">' +
+      '<div class="sch-empty-ico">🕐</div>' +
+      '<div class="sch-empty-t">スポットがまだないよ</div>' +
+      '<div class="sch-empty-s">スポットを追加して<br>時間を設定するとここに表示されます</div>' +
+    '</div>';
+    return;
+  }
+
+  // 時間あり・なしに分類
+  var timed = spots.filter(function(s){return s.timeFrom;});
+  var untimed = spots.filter(function(s){return !s.timeFrom;});
+
+  // 時間順にソート
+  timed.sort(function(a,b){return timeToMin(a.timeFrom)-timeToMin(b.timeFrom);});
+
+  var html = '';
+
+  if (timed.length) {
+    // 表示する時間帯を決める (最早〜最遅、最低6時〜22時)
+    var minH = 6, maxH = 22;
+    if (timed.length) {
+      var firstMin = timeToMin(timed[0].timeFrom);
+      var lastMin = timeToMin(timed[timed.length-1].timeTo || timed[timed.length-1].timeFrom);
+      minH = Math.max(0, Math.floor(firstMin/60) - 1);
+      maxH = Math.min(24, Math.ceil(lastMin/60) + 1);
+      if (maxH - minH < 6) { minH = Math.max(0, minH-1); maxH = Math.min(24, maxH+1); }
+    }
+
+    html += '<div class="time-axis">';
+    var spotIdx = 0;
+    for (var h = minH; h <= maxH; h++) {
+      var label = h === 0 ? '0:00' : h + ':00';
+      html += '<div class="time-row">' +
+        '<div class="time-label">'+label+'</div>' +
+        '<div class="time-line-wrap"><div class="time-dot"></div><div class="time-line"></div></div>' +
+        '<div class="time-content">';
+
+      // この時間に始まるスポットを表示
+      for (var si = 0; si < timed.length; si++) {
+        var s = timed[si];
+        var startH = Math.floor(timeToMin(s.timeFrom)/60);
+        if (startH === h) {
+          var dur = '';
+          if (s.timeTo) {
+            var mins = timeToMin(s.timeTo) - timeToMin(s.timeFrom);
+            if (mins > 0) {
+              var dh = Math.floor(mins/60), dm = mins%60;
+              dur = dh ? dh+'時間'+(dm?dm+'分':'') : dm+'分';
+            }
+          }
+          var sid = s.id;
+          html += '<div class="sch-spot-block" onclick="openEditFromSch(\''+sid+'\')">' +
+            '<div class="ssb-time">🕐 '+s.timeFrom+(s.timeTo?' → '+s.timeTo:'')+'</div>' +
+            '<div class="ssb-name">'+esc(s.name)+'</div>' +
+            (s.memo?'<div class="ssb-memo">'+esc(s.memo)+'</div>':'') +
+            (dur?'<div class="ssb-dur">⏱ '+dur+'</div>':'') +
+          '</div>';
+        }
+      }
+      html += '</div></div>';
+    }
+    html += '</div>';
+  }
+
+  // 時間未設定スポット
+  if (untimed.length) {
+    html += '<div class="no-time-zone">' +
+      '<div class="no-time-label">時間未設定</div>';
+    for (var ui = 0; ui < untimed.length; ui++) {
+      var us = untimed[ui];
+      html += '<div class="sch-spot-block no-time" onclick="openEditFromSch(\''+us.id+'\')">' +
+        '<div class="ssb-time" style="color:var(--muted)">時間を設定してね ✏️</div>' +
+        '<div class="ssb-name">'+esc(us.name)+'</div>' +
+        (us.memo?'<div class="ssb-memo">'+esc(us.memo)+'</div>':'') +
+      '</div>';
+    }
+    html += '</div>';
+  }
+
+  el.innerHTML = html;
+}
+
+function openEditFromSch(id) {
+  closeSchedule();
+  openEdit(id);
+}
+
+// ── ACTIONS ──
+function selTrip(id) { S.cur = id; S.day = 'all'; persist(); render(); }
+function selDay(d) { S.day = d; persist(); renderDayPills(); renderFeed(); }
+function addDay() {
+  var t = curTrip(); if (!t) return;
+  t.days++; persist(); renderDayPills();
+  toast('Day '+t.days+' を追加しました 🗓️');
+}
+function toggleCheck(id) {
+  var t = curTrip(); if (!t) return;
+  var s = t.spots.find(function(s){return s.id===id;});
+  if (s) { s.checked = !s.checked; persist(); renderFeed(); }
+}
+
+// ── SPOT ──
+function openAddSpot() {
+  var t = curTrip();
+  if (!t) { toast('先に旅を追加してね ✈️'); return; }
+  editId = null; sPhoto = null;
+  document.getElementById('spotTitle').textContent = 'スポットを追加';
+  document.getElementById('sName').value = '';
+  document.getElementById('sAddr').value = '';
+  document.getElementById('sMemo').value = '';
+  document.getElementById('sTimeFrom').value = '';
+  document.getElementById('sTimeTo').value = '';
+  resetPhoto();
+  fillDaySel(S.day !== 'all' ? S.day : 1);
+  document.getElementById('sDelBtn').style.display = 'none';
+  document.getElementById('spotOv').classList.add('show');
+}
+
+function openEdit(id) {
+  var t = curTrip(); if (!t) return;
+  var s = t.spots.find(function(s){return s.id===id;}); if (!s) return;
+  editId = id; sPhoto = null;
+  document.getElementById('spotTitle').textContent = 'スポットを編集';
+  document.getElementById('sName').value = s.name||'';
+  document.getElementById('sAddr').value = s.address||'';
+  document.getElementById('sMemo').value = s.memo||'';
+  document.getElementById('sTimeFrom').value = s.timeFrom||'';
+  document.getElementById('sTimeTo').value = s.timeTo||'';
+  fillDaySel(s.day||1);
+  document.getElementById('sDelBtn').style.display = '';
+  if (s.photo) {
+    document.getElementById('sPhotoIcon').style.display = 'none';
+    var img = document.getElementById('sPhotoImg'); img.src = s.photo; img.style.display = '';
+  } else { resetPhoto(); }
+  document.getElementById('spotOv').classList.add('show');
+}
+
+function resetPhoto() {
+  document.getElementById('sPhotoIcon').style.display = '';
+  var img = document.getElementById('sPhotoImg'); img.style.display = 'none'; img.src = '';
+  document.getElementById('sFile').value = '';
+  sPhoto = null;
+}
+
+function fillDaySel(sel) {
+  var t = curTrip(); if (!t) return;
+  var html = '';
+  for (var d = 1; d <= t.days; d++) {
+    html += '<option value="'+d+'"'+(d===sel?' selected':'')+'>Day '+d+'</option>';
+  }
+  document.getElementById('sDay').innerHTML = html;
+}
+
+document.getElementById('sFile').addEventListener('change', function(e) {
+  var f = e.target.files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function(ev) {
+    sPhoto = ev.target.result;
+    document.getElementById('sPhotoIcon').style.display = 'none';
+    var img = document.getElementById('sPhotoImg'); img.src = sPhoto; img.style.display = '';
+  };
+  r.readAsDataURL(f);
+});
+
+function saveSpot() {
+  var name = document.getElementById('sName').value.trim();
+  if (!name) { toast('場所名を入力してね'); return; }
+  var t = curTrip(); if (!t) return;
+  var day = parseInt(document.getElementById('sDay').value)||1;
+  var address = document.getElementById('sAddr').value.trim();
+  var memo = document.getElementById('sMemo').value.trim();
+  var timeFrom = document.getElementById('sTimeFrom').value;
+  var timeTo = document.getElementById('sTimeTo').value;
+  if (editId) {
+    var s = t.spots.find(function(s){return s.id===editId;});
+    if (s) { s.name=name; s.address=address; s.memo=memo; s.day=day; s.timeFrom=timeFrom; s.timeTo=timeTo; if(sPhoto) s.photo=sPhoto; }
+    toast('更新しました ✓');
+  } else {
+    if (!t.spots) t.spots = [];
+    t.spots.push({id:Date.now().toString(),name:name,address:address,memo:memo,day:day,timeFrom:timeFrom,timeTo:timeTo,photo:sPhoto||null,checked:false});
+    toast('「'+name+'」を追加しました 📍');
+  }
+  persist(); render(); closeOv('spotOv');
+}
+
+function deleteSpot() {
+  if (!editId) return;
+  var t = curTrip(); if (!t) return;
+  t.spots = t.spots.filter(function(s){return s.id!==editId;});
+  persist(); render(); closeOv('spotOv');
+  toast('削除しました');
+}
+
+// ── TRIP ──
+function openNewTrip() {
+  selEmoji = EMOJIS[0];
+  document.getElementById('tName').value = '';
+  document.getElementById('tDays').value = '3';
+  var html = EMOJIS.map(function(e){return '<div class="eo'+(e===selEmoji?' on':'')+'" onclick="pickEmoji(\''+e+'\',this)">'+e+'</div>';}).join('');
+  document.getElementById('emojiGrid').innerHTML = html;
+  document.getElementById('tripOv').classList.add('show');
+}
+function pickEmoji(e, el) {
+  selEmoji = e;
+  document.querySelectorAll('.eo').forEach(function(x){x.classList.remove('on');});
+  el.classList.add('on');
+}
+function saveNewTrip() {
+  var name = document.getElementById('tName').value.trim();
+  if (!name) { toast('旅の名前を入力してね'); return; }
+  var days = parseInt(document.getElementById('tDays').value);
+  var t = {id:Date.now().toString(),name:name,days:days,emoji:selEmoji,spots:[]};
+  S.trips.push(t); S.cur = t.id; S.day = 'all';
+  persist(); render(); closeOv('tripOv');
+  toast('「'+name+'」を追加しました ✈️');
+}
+function openPicker() {
+  var el = document.getElementById('pickerList');
+  if (!S.trips.length) { el.innerHTML = '<div style="text-align:center;color:#8e8e8e;padding:20px;font-size:13px">まだ旅がないよ</div>'; }
+  else {
+    el.innerHTML = S.trips.map(function(t){
+      return '<div onclick="selTrip(\''+t.id+'\');closeOv(\'pickerOv\')" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;cursor:pointer" onmouseover="this.style.background=\'#fafafa\'" onmouseout="this.style.background=\'\'">' +
+        '<div style="font-size:26px">'+t.emoji+'</div>' +
+        '<div><div style="font-size:14px;font-weight:600">'+esc(t.name)+'</div>' +
+        '<div style="font-size:12px;color:#8e8e8e">'+t.days+'日間 · '+(t.spots||[]).length+'スポット</div></div>' +
+        (t.id===S.cur?'<div style="margin-left:auto;color:#dc2743;font-size:12px;font-weight:600">表示中</div>':'') +
+      '</div>';
+    }).join('');
+  }
+  document.getElementById('pickerOv').classList.add('show');
+}
+function openShare() {
+  var sel = document.getElementById('shareSelectTrip');
+  sel.innerHTML = S.trips.map(function(t){return '<option value="'+t.id+'">'+t.emoji+' '+esc(t.name)+'</option>';}).join('');
+  if (!S.trips.length) sel.innerHTML = '<option value="">旅がまだありません</option>';
+  document.getElementById('shareCodeDisplay').innerHTML = '<div style="font-size:12px;color:var(--muted)">旅を選択してコードを発行</div>';
+  document.getElementById('copyCodeBtn').style.display = 'none';
+  document.getElementById('joinCode').value = '';
+  currentShareCode = null;
+  if (S.trips.length) generateShareCode();
+  document.getElementById('shareOv').classList.add('show');
+}
+
+// ── UTILS ──
+function closeOv(id){document.getElementById(id).classList.remove('show');}
+function bgClose(e,id){if(e.target.id===id)closeOv(id);}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function doCopy(t){navigator.clipboard.writeText(t).then(function(){toast('住所をコピーしました ✓');});}
+var tt;
+function toast(msg){
+  var el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(tt);tt=setTimeout(function(){el.classList.remove('show');},2400);
+}
+
+loadData().then(function(){render();});
+</script>
+</body>
+</html>
